@@ -5,14 +5,13 @@
   background: linear-gradient(135deg, #090D16 0%, #111827 50%, #1F2937 100%);
   color: #FFFFFF;
   border-top: 3px solid var(--rojo-fusch);
-  padding: 50px 24px 24px 24px;
+  padding: clamp(2rem, 4vw, 3rem) var(--page-gutter) 1.5rem;
   margin-top: auto;
   position: relative;
 }
 
 .footer-container {
-  max-width: 1380px;
-  margin: 0 auto;
+  width: 100%;
   display: flex;
   flex-direction: column;
   gap: 40px;

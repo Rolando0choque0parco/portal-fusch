@@ -4,7 +4,6 @@
   --texto-principal: #201c23;
   --texto-secundario: #514b56;
 }
-.main-content { max-width: 78rem; animation: none; padding-inline: clamp(1rem, 3vw, 2.5rem); }
 :focus-visible { outline: 3px solid #bd627b; outline-offset: 3px; }
 .home-container { display: grid; gap: clamp(2rem, 5vw, 4rem); }
 .home-container > * { margin-block: 0; }
@@ -91,3 +90,9 @@
 .career-school-fields button { justify-self: start; }
 .app .schools-pane > .schools-tags-cluster { list-style: none; margin-bottom: 1rem; }
 .app .footer-wrapper { background: #241b23; }
+
+@media (max-width: 480px) {
+  .home-showcase-section .showcase-cards-grid { margin-inline: calc(-1 * var(--page-gutter)); }
+  .home-showcase-section .showcase-card { border-inline: 0; border-radius: 0; }
+  .site-brand small { white-space: normal; }
+}

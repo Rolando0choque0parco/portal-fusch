@@ -1,6 +1,5 @@
 .suggestions-container {
-  padding: 40px 20px;
-  max-width: 960px;
+  padding: clamp(.5rem, 2vw, 1.25rem) 0;
   margin: 0 auto;
 }
 
@@ -274,7 +273,7 @@
 
 .admin-messages-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
   gap: 20px;
 }
 

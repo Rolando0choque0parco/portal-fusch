@@ -293,7 +293,6 @@
    PANEL DE ADMINISTRACIÓN (DASHBOARD)
 ========================================== */
 .admin-dashboard-container {
-  max-width: 1200px;
   margin: 0 auto;
   padding: 30px 20px 60px;
 }
@@ -395,7 +394,7 @@
 /* TARJETAS DE ESTADÍSTICAS */
 .dashboard-stats-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
   gap: 20px;
   margin-bottom: 30px;
 }

@@ -3,7 +3,6 @@
 ======================================================= */
 .careers-page-container {
   width: 100%;
-  max-width: 1380px;
   margin: 0 auto;
   padding: 20px 0 60px 0;
 }
@@ -56,7 +55,7 @@
 ========================================== */
 .faculties-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr));
   gap: 32px;
   width: 100%;
 }

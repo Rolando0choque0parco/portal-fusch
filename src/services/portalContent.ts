@@ -12,6 +12,47 @@ export const activityCategories = {
   especial: { categoryLabel: 'Días especiales', badgeColor: '#6b21a8' },
   gestion: { categoryLabel: 'Gestión universitaria', badgeColor: '#1e40af' },
   social: { categoryLabel: 'Compromiso social', badgeColor: '#166534' },
+  directiva: { categoryLabel: 'Miembros · Fotos de la junta directiva', badgeColor: '#831932' },
+}
+
+export const solidarityDuration = 7 * 24 * 60 * 60 * 1000
+
+export function publicationTime(activity: ActivityItem) {
+  return activity.publishedAt ?? Date.parse(publicationDay(activity) + 'T00:00:00-05:00')
+}
+
+export function activeSolidarity(items: ActivityItem[], now: number) {
+  return items.filter(item => {
+    const start = publicationTime(item)
+    return item.category === 'ayuda' && start <= now && now < start + solidarityDuration
+  }).sort((a, b) => publicationTime(b) - publicationTime(a) || b.id - a.id)
+}
+
+export function isAnnouncement(activity: ActivityItem) {
+  return activity.category === 'ayuda' || activity.category === 'onomastico' || activity.category === 'especial'
+}
+
+export function isBoardPublication(activity: ActivityItem) {
+  return activity.category === 'directiva' || (activity.id === 20 && activity.category === 'gestion' && activity.publishedAt === undefined)
+}
+
+export function usePublicationClock(items: ActivityItem[]) {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const boundaries = items.filter(item => item.category === 'ayuda')
+      .flatMap(item => [publicationTime(item), publicationTime(item) + solidarityDuration])
+      .filter(time => time > now)
+    const next = Math.min(...boundaries)
+    const refresh = () => setNow(Date.now())
+    const delay = Math.max(1, Math.min(next - Date.now(), 2147483647))
+    const timer = Number.isFinite(next) ? window.setTimeout(refresh, delay) : undefined
+    window.addEventListener('focus', refresh)
+    return () => {
+      window.clearTimeout(timer)
+      window.removeEventListener('focus', refresh)
+    }
+  }, [items, now])
+  return now
 }
 
 const months = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']

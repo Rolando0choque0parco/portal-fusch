@@ -3,7 +3,6 @@
 ======================================================= */
 .members-page-wrapper {
   width: 100%;
-  max-width: 1380px;
   margin: 0 auto;
   padding: 20px 0 60px 0;
 }
@@ -89,7 +88,7 @@
 ========================================== */
 .members-executive-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
   gap: 32px;
   width: 100%;
 }
@@ -276,4 +275,29 @@
     width: 100%;
     justify-content: center;
   }
+}
+.board-gallery { display: grid; gap: 1rem; margin-bottom: 2rem; }
+.board-gallery article { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); background: #fff; border: 1px solid #e5dce1; border-radius: .65rem; overflow: hidden; scroll-margin-top: 6rem; }
+.board-cover { width: 100%; max-height: 28rem; display: block; object-fit: contain; background: #f5f1f3; align-self: center; }
+.board-caption { padding: clamp(1rem, 3vw, 2rem); align-self: center; color: #453d48; }
+.board-caption h2 { font-family: Georgia, serif; color: #231d26; line-height: 1.2; }
+.board-caption p { margin-block: .6rem; }
+.board-caption summary { font-weight: 750; color: #831932; cursor: pointer; }
+.board-more-photos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; margin-top: .65rem; }
+.board-more-photos img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+@media (max-width: 700px) { .board-gallery article { grid-template-columns: minmax(0, 1fr); } }
+
+.board-gallery { margin-inline: calc(-1 * var(--page-gutter)); }
+.board-gallery article { grid-template-columns: minmax(0, 1fr); border-inline: 0; border-radius: 0; }
+.board-image-link { display: block; }
+.board-cover { width: 100%; height: clamp(17rem, 48vw, 75vh); max-height: none; object-fit: cover; object-position: center; }
+.board-caption { padding-inline: var(--page-gutter); }
+.board-caption p { max-width: 72ch; }
+.members-executive-grid { gap: clamp(.75rem, 2vw, 1.6rem); grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); }
+.app .executive-member-card { padding: 0; }
+.app .executive-photo-frame { height: auto; aspect-ratio: 4 / 5; border: 0; border-radius: 0; box-shadow: none; margin: 0; }
+.app .executive-member-card:hover .executive-photo-frame { box-shadow: none; }
+.executive-info-body { padding: clamp(.85rem, 2vw, 1.4rem); }
+@media (max-width: 600px) {
+  .board-cover { height: auto; max-height: 65vh; object-fit: contain; }
 }

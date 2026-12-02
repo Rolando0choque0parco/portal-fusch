@@ -1,26 +1,38 @@
 .institutional-hero {
+  isolation: isolate;
+  position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  align-items: stretch;
-  min-height: 28rem;
-  background: #74172e;
+  grid-template-columns: minmax(0, 1fr);
+  margin: calc(-1 * clamp(1rem, 2.5vw, 2rem)) calc(-1 * var(--page-gutter)) 0;
+  min-height: clamp(31rem, 46vw, 46rem);
   color: #fff;
-  border-radius: .85rem;
-  overflow: hidden;
+  background: #38131d;
 }
-.institutional-intro { padding: clamp(1.45rem, 4vw, 3.5rem); align-self: center; }
+.institutional-intro, .institutional-photo { grid-area: 1 / 1; min-width: 0; }
+.institutional-intro {
+  z-index: 1;
+  align-self: center;
+  justify-self: start;
+  width: min(100%, 45rem);
+  padding: clamp(1.25rem, 4vw, 4.5rem) var(--page-gutter) clamp(4rem, 5vw, 5rem);
+}
 .institutional-label { color: #f6cbd5; font-weight: 750; font-size: .875rem; letter-spacing: .085em; text-transform: uppercase; }
-.institutional-intro h1 { font-family: Georgia, serif; font-weight: 600; letter-spacing: -.04em; font-size: clamp(2.25rem, 4.3vw, 4rem); line-height: 1.06; margin: .7rem 0 1rem; }
-.institutional-description { color: #f9e8ed; max-width: 42ch; }
-.institutional-links { display: flex; gap: .6rem; flex-wrap: wrap; margin-top: 1.5rem; }
-.institutional-links a { border: 1px solid #e4b4c1; padding: .65rem .9rem; border-radius: .35rem; font-weight: 750; font-size: .875rem; }
+.institutional-intro h1 { font-family: Georgia, serif; font-weight: 600; letter-spacing: -.04em; font-size: clamp(2.15rem, 4.3vw, 4.6rem); line-height: 1.04; margin: .7rem 0 1rem; }
+.institutional-description { color: #fff4f6; max-width: 45ch; }
+.institutional-links { display: flex; gap: .65rem; flex-wrap: wrap; margin-top: 1.5rem; }
+.institutional-links a { border: 1px solid #e4b4c1; padding: .65rem .9rem; border-radius: .35rem; font-weight: 750; font-size: .875rem; background: #45132399; }
 .institutional-links a:first-child { background: #fff; color: #74172e; border-color: #fff; }
-.institutional-photo { position: relative; min-height: 22rem; display: grid; align-items: end; background: #241319; }
-.institutional-photo img { width: 100%; height: 100%; position: absolute; inset: 0; object-fit: cover; }
-.institutional-photo figcaption { color: #fff; position: relative; display: flex; justify-content: space-between; align-items: end; gap: .55rem; padding: 3.5rem 1.1rem 1rem; background: linear-gradient(transparent, #13090deb 89%); font-size: .9rem; font-weight: 700; }
-.institutional-photo-controls { display: flex; gap: .35rem; }
-.institutional-photo-controls button { background: #190b11b8; border: 1px solid #ffffff70; border-radius: .35rem; color: #fff; height: 2.25rem; width: 2.25rem; font-size: 1.6rem; line-height: 1; }
+.institutional-photo { position: relative; display: grid; align-items: end; margin: 0; min-height: 0; }
+.institutional-photo img { width: 100%; height: 100%; position: absolute; inset: 0; object-fit: cover; object-position: center 55%; }
+.institutional-photo::after { content: ''; position: absolute; inset: 0; background: linear-gradient(92deg, #2d0e17fa 0%, #2d0e17ed 23%, #2d0e1790 47%, #2d0e1700 78%); pointer-events: none; }
+.institutional-photo figcaption { z-index: 2; color: #fff; position: relative; display: flex; justify-content: flex-end; align-items: center; gap: .75rem; padding: 2rem var(--page-gutter) .85rem; background: linear-gradient(transparent, #160b10db); font-size: .875rem; font-weight: 700; }
+.institutional-photo-controls { flex: 0 0 auto; display: flex; gap: .35rem; }
+.institutional-photo-controls button { background: #190b11c9; border: 1px solid #ffffff85; border-radius: .35rem; color: #fff; height: 2.75rem; width: 2.75rem; font-size: 1.65rem; line-height: 1; }
 @media (max-width: 760px) {
-  .institutional-hero { grid-template-columns: minmax(0, 1fr); }
-  .institutional-photo { min-height: 15rem; }
+  .institutional-hero { min-height: auto; background: #72162c; }
+  .institutional-photo { grid-area: 1 / 1; min-height: clamp(13rem, 58vw, 26rem); }
+  .institutional-photo::after { display: none; }
+  .institutional-photo figcaption { justify-content: space-between; padding-top: 2rem; }
+  .institutional-intro { grid-area: 2 / 1; width: 100%; padding: 1.25rem var(--page-gutter) 1.75rem; }
+  .institutional-intro h1 { max-width: 18ch; }
 }

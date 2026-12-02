@@ -28,7 +28,7 @@ function useComments(activityId?: number, approved = false) {
   return { comments, failed }
 }
 
-function Comments({ activityId }: { activityId: number }) {
+function Comments({ activityId, feedPath }: { activityId: number; feedPath: string }) {
   const { comments, failed } = useComments(activityId)
   const [busy, setBusy] = useState(false)
   const [status, setStatus] = useState('')
@@ -58,7 +58,7 @@ function Comments({ activityId }: { activityId: number }) {
   }
 
   async function share(id: string) {
-    const url = new URL('/activities', window.location.origin)
+    const url = new URL(feedPath, window.location.origin)
     url.searchParams.set('post', String(activityId))
     url.searchParams.set('comment', id)
     try {
@@ -105,8 +105,8 @@ export function ActivityReaction({ activityId }: { activityId: number }) {
   )
 }
 
-export function ActivityComments({ activityId, open }: { activityId: number; open: boolean }) {
-  return open ? <Comments activityId={activityId} /> : null
+export function ActivityComments({ activityId, open, feedPath }: { activityId: number; open: boolean; feedPath: string }) {
+  return open ? <Comments activityId={activityId} feedPath={feedPath} /> : null
 }
 
 export function CommentModeration({ activities }: { activities: { id: number; title: string }[] }) {

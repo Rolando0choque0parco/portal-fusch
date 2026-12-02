@@ -34,6 +34,7 @@ function Footer() {
               <li><Link to="/careers">Facultades y Carreras</Link></li>
               <li><Link to="/documents">Documentos Oficiales</Link></li>
               <li><Link to="/activities">Actividades y Eventos</Link></li>
+              <li><Link to="/comunicados">Comunicados</Link></li>
             </ul>
           </div>
 

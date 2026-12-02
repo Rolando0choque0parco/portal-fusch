@@ -6,6 +6,7 @@ import './Navbar.css'
 const links = [
   { to: '/', label: 'Inicio' },
   { to: '/activities', label: 'Actividades' },
+  { to: '/comunicados', label: 'Comunicados' },
   { to: '/members', label: 'Miembros' },
   { to: '/careers', label: 'Carreras' },
   { to: '/documents', label: 'Documentos' },

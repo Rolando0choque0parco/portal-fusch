@@ -1,12 +1,13 @@
 export interface ActivityItem {
   id: number;
   title: string;
-  category: 'ayuda' | 'onomastico' | 'especial' | 'gestion' | 'social';
+  category: 'ayuda' | 'onomastico' | 'especial' | 'gestion' | 'social' | 'directiva';
   categoryLabel: string;
   badgeColor: string;
   folder: string;
   date: string;
   publishedOn?: string;
+  publishedAt?: number;
   videoUrl?: string;
   description: string;
   images: string[];
@@ -17,14 +18,26 @@ export const defaultActivities: ActivityItem[] = [
   // 1. AYUDAS SOLIDARIAS
   {
     id: 1,
-    title: 'Ayudas Solidarias',
+    title: 'Campaña de apoyo estudiantil',
     category: 'ayuda',
     categoryLabel: '🤝 Ayudas Solidarias',
     badgeColor: '#DC2626',
     folder: '/images/ayudas_solidarias/',
+    date: '2 de diciembre de 2026',
+    publishedOn: '2026-12-02',
+    description: 'Campaña solidaria de la FUSCH. Consulta el afiche para conocer cómo colaborar.',
+    images: ['1.jpg']
+  },
+  {
+    id: 21,
+    title: 'Archivo de ayudas solidarias',
+    category: 'ayuda',
+    categoryLabel: 'Ayudas solidarias',
+    badgeColor: '#9f1239',
+    folder: '/images/ayudas_solidarias/',
     date: '15 de Octubre, 2026',
-    description: 'Campañas de apoyo social y solidaridad universitaria promovidas por la Federación Universitaria San Cristóbal de Huamanga.',
-    images: ['1.jpg', '810319735_1395608699388982_405475586826371766_n.jpg']
+    description: 'Afiche de una campaña anterior de la FUSCH.',
+    images: ['810319735_1395608699388982_405475586826371766_n.jpg']
   },
   // 2. ONOMÁSTICOS
   {
@@ -319,8 +332,8 @@ export const defaultActivities: ActivityItem[] = [
   {
     id: 20,
     title: 'Entrega de Resolución',
-    category: 'gestion',
-    categoryLabel: '📜 Entrega de Resolución',
+    category: 'directiva',
+    categoryLabel: 'Junta directiva',
     badgeColor: '#2563EB',
     folder: '/images/entrega-resolucion/',
     date: '25 de Agosto, 2026',

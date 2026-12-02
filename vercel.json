@@ -1,5 +1,5 @@
 {
   "rewrites": [
-    { "source": "/(activities|members|careers|documents|suggestions|admin)", "destination": "/index.html" }
+    { "source": "/(activities|comunicados|members|careers|documents|suggestions|admin)", "destination": "/index.html" }
   ]
 }

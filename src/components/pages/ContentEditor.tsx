@@ -6,12 +6,18 @@ import { defaultActivities, type ActivityItem } from '../../data/activities'
 import { defaultMembers, type MemberItem } from '../../data/members'
 import { maxPhotoBytes, photoTypes, uploadCloudinaryMedia } from '../../services/cloudinaryPhotos'
 import {
-  activityCategories, contentId, hidePortalContent, mediaUrl, publicationDay,
+  activityCategories, contentId, hidePortalContent, isBoardPublication, mediaUrl, publicationDay, publicationTime,
   savePortalContent, sortActivities, usePortalContent,
 } from '../../services/portalContent'
 import './ContentEditor.css'
 
 const dateLabel = new Intl.DateTimeFormat('es-PE', { dateStyle: 'long', timeZone: 'UTC' })
+const peruDay = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Lima' })
+const publicationDestinations = [
+  { label: 'Actividades', categories: ['gestion', 'social'] },
+  { label: 'Comunicados', categories: ['ayuda', 'onomastico', 'especial'] },
+  { label: 'Miembros', categories: ['directiva'] },
+] as const
 
 function ContentForm({
   section, entry, close,
@@ -28,6 +34,8 @@ function ContentForm({
   const [error, setError] = useState('')
   const [uploadProgress, setUploadProgress] = useState('')
   const [videoUrl, setVideoUrl] = useState(activity?.videoUrl ?? '')
+  const [destination, setDestination] = useState<ActivityItem['category']>(() =>
+    activity && isBoardPublication(activity) ? 'directiva' : activity?.category ?? 'gestion')
   const activeUpload = useRef<AbortController | null>(null)
   const photoLimit = isActivity ? Math.max(40, activity?.images.length ?? 0) : 1
 
@@ -116,10 +124,13 @@ function ContentForm({
       if (isActivity) {
         const category = value('category') as ActivityItem['category']
         const publishedOn = value('publishedOn')
+        const samePublication = activity && category === activity.category && publishedOn === publicationDay(activity)
+        const publishedAt = samePublication ? publicationTime(activity)
+          : publishedOn === peruDay.format(new Date()) ? Date.now() : Date.parse(publishedOn + 'T00:00:00-05:00')
         const item: ActivityItem = {
           id, category, ...activityCategories[category], title: value('title'),
-          description: value('description'), publishedOn,
-          date: activity && publishedOn === publicationDay(activity) ? activity.date : dateLabel.format(new Date(publishedOn + 'T00:00:00Z')),
+          description: value('description'), publishedOn, publishedAt,
+          date: samePublication ? activity.date : dateLabel.format(new Date(publishedOn + 'T00:00:00Z')),
           folder: '', images, videoUrl,
         }
         await savePortalContent('activities', item)
@@ -141,20 +152,27 @@ function ContentForm({
   return (
     <form className="content-form" onSubmit={submit}>
       <fieldset disabled={pending || !!uploadProgress}>
-        <legend>{entry ? 'Editar' : 'Añadir'} {isActivity ? 'actividad' : 'miembro'}</legend>
+        <legend>{entry ? 'Editar' : 'Añadir'} {isActivity ? 'publicación' : 'miembro'}</legend>
         <label>{isActivity ? 'Título' : 'Nombre completo'}<input name="title" required maxLength={160} defaultValue={activity?.title ?? member?.name} /></label>
         {isActivity ? (
-          <label>Fecha de publicación<input type="date" name="publishedOn" required defaultValue={activity ? publicationDay(activity) : new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Lima' }).format(new Date())} /></label>
+          <label>Fecha de publicación<input type="date" name="publishedOn" required defaultValue={activity ? publicationDay(activity) : peruDay.format(new Date())} /></label>
         ) : (
           <label>Cargo<input name="role" required maxLength={120} defaultValue={member?.role} /></label>
         )}
-        <label>Categoría
-          <select name="category" defaultValue={activity?.category ?? member?.category ?? (isActivity ? 'gestion' : 'secretaria')}>
-            {isActivity ? Object.entries(activityCategories).map(([key, category]) => <option key={key} value={key}>{category.categoryLabel}</option>) : (
-              <><option value="presidencia">Presidencia</option><option value="secretaria">Secretarías</option></>
-            )}
+        {isActivity ? <>
+          <label>¿Dónde se publica?
+            <select name="category" value={destination} onChange={event => setDestination(event.target.value as ActivityItem['category'])}>
+              {publicationDestinations.map(group => <optgroup key={group.label} label={group.label}>
+                {group.categories.map(key => <option key={key} value={key}>{activityCategories[key].categoryLabel}</option>)}
+              </optgroup>)}
+            </select>
+          </label>
+          {destination === 'ayuda' && <p className="content-help">Se abre al entrar al portal y se retira automáticamente siete días después de la publicación.</p>}
+        </> : <label>Categoría
+          <select name="category" defaultValue={member?.category ?? 'secretaria'}>
+            <option value="presidencia">Presidencia</option><option value="secretaria">Secretarías</option>
           </select>
-        </label>
+        </label>}
         <label>{isActivity ? 'Descripción' : 'Compromiso de gestión'}<textarea name="description" required rows={4} maxLength={5000} defaultValue={activity?.description ?? member?.commitment} /></label>
         {photos.length > 0 && (
           <ul className="content-photo-list" aria-label={isActivity ? 'Galería actual' : 'Foto actual'}>
@@ -223,7 +241,7 @@ function ContentSection({ section }: { section: 'activities' | 'members' }) {
       {editable && editing !== undefined ? <ContentForm section={section} entry={editing} close={message => { setEditing(undefined); setNotice(message) }} /> : (
         <>
           <button className="content-primary" type="button" disabled={!editable} onClick={() => { setNotice(''); setEditing(null) }}>
-            {section === 'activities' ? 'Nueva actividad' : 'Nuevo miembro'}
+            {section === 'activities' ? 'Nueva publicación' : 'Nuevo miembro'}
           </button>
           {ready && !entries.length && <p>No hay entradas publicadas.</p>}
           <ul className="content-list">
@@ -233,7 +251,7 @@ function ContentSection({ section }: { section: 'activities' | 'members' }) {
               return (
                 <li key={entry.id}>
                   <img src={activity ? activity.folder + activity.images[0] : member?.photo} alt="" loading="lazy" />
-                  <div><strong>{activity?.title ?? member?.name}</strong><small>{activity?.date ?? member?.role}</small></div>
+                  <div><strong>{activity?.title ?? member?.name}</strong><small>{activity ? (isBoardPublication(activity) ? activityCategories.directiva.categoryLabel : activityCategories[activity.category].categoryLabel) + ' · ' + activity.date : member?.role}</small></div>
                   <div className="content-actions">
                     <button type="button" disabled={!editable} onClick={() => { setNotice(''); setEditing(entry) }}>Editar</button>
                     <button type="button" disabled={!editable} onClick={() => void hide(entry)}>Retirar</button>
@@ -252,7 +270,7 @@ export default function ContentEditor() {
   const [section, setSection] = useState<'activities' | 'members' | 'careers' | 'comments'>('activities')
   const { items: activities } = usePortalContent('activities', defaultActivities)
   const tabs = [
-    { id: 'activities', label: 'Actividades' },
+    { id: 'activities', label: 'Publicaciones' },
     { id: 'members', label: 'Miembros' },
     { id: 'careers', label: 'Facultades y carreras' },
     { id: 'comments', label: 'Comentarios' },

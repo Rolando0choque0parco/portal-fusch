@@ -1,25 +1,26 @@
 import { ActivityComments, ActivityReaction } from './ActivityDiscussion';
 import { defaultActivities, type ActivityItem } from '../../data/activities';
-import { sortActivities, usePortalContent } from '../../services/portalContent';
+import { activeSolidarity, isAnnouncement, isBoardPublication, sortActivities, usePortalContent, usePublicationClock } from '../../services/portalContent';
 import { useState, useEffect, useMemo, useRef } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Navigate, useSearchParams } from 'react-router-dom';
 import './Activities.css';
 
-const CATEGORY_FILTERS = [
-  { key: 'todos', label: '🌟 Todos los Posts', icon: '🌐' },
-  { key: 'ayuda', label: '🤝 Ayudas Solidarias', icon: '❤️' },
-  { key: 'onomastico', label: '🎂 Onomásticos', icon: '🎉' },
-  { key: 'especial', label: '🎉 Días Especiales', icon: '✨' },
-  { key: 'gestion', label: '🏛️ Gestión Universitaria', icon: '🏛️' },
-  { key: 'social', label: '🌿 Compromiso Social', icon: '🤝' },
-];
+const ALL = { key: 'todos', label: 'Todas' }
+const ACTIVITY_FILTERS = [ALL, { key: 'gestion', label: 'Gestión universitaria' }, { key: 'social', label: 'Compromiso social' }]
+const ANNOUNCEMENT_FILTERS = [ALL, { key: 'ayuda', label: 'Ayudas solidarias' }, { key: 'onomastico', label: 'Onomásticos' }, { key: 'especial', label: 'Días especiales' }]
 
-function Activities() {
+function Activities({ announcements = false }: { announcements?: boolean }) {
   const { items } = usePortalContent('activities', defaultActivities);
-  const activities = useMemo(() => sortActivities(items), [items]);
+  const now = usePublicationClock(items);
+  const activities = useMemo(() => {
+    if (!announcements) return sortActivities(items.filter(item => !isAnnouncement(item) && !isBoardPublication(item)));
+    return [...activeSolidarity(items, now), ...sortActivities(items.filter(item => isAnnouncement(item) && item.category !== 'ayuda'))];
+  }, [announcements, items, now]);
+  const categoryFilters = announcements ? ANNOUNCEMENT_FILTERS : ACTIVITY_FILTERS;
+  const feedPath = announcements ? '/comunicados' : '/activities';
   const [searchParams, setSearchParams] = useSearchParams();
   const category = searchParams.get('cat');
-  const activeCategory = CATEGORY_FILTERS.some(option => option.key === category) ? category : 'todos';
+  const activeCategory = categoryFilters.some(option => option.key === category) ? category : 'todos';
   const targetPost = searchParams.get('post');
   useEffect(() => {
     if (targetPost && activities.some(activity => String(activity.id) === targetPost)) {
@@ -109,12 +110,12 @@ function Activities() {
   };
 
   const handleShareWhatsApp = (act: ActivityItem) => {
-    const text = `📢 *${act.title}*\n${act.description}\n\nConoce más en el Portal Oficial de la FUSCH: ${window.location.origin}/activities?post=${act.id}`;
+    const text = `📢 *${act.title}*\n${act.description}\n\nConoce más en el Portal Oficial de la FUSCH: ${window.location.origin}${feedPath}?post=${act.id}`;
     window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
   };
 
   const handleCopyLink = (act: ActivityItem) => {
-    const url = `${window.location.origin}/activities?post=${act.id}`;
+    const url = `${window.location.origin}${feedPath}?post=${act.id}`;
     navigator.clipboard.writeText(url).then(() => {
       showToast('¡Enlace copiado al portapapeles! 📋');
     }).catch(() => {
@@ -174,14 +175,26 @@ function Activities() {
     }
   };
 
+  const target = items.find(item => String(item.id) === targetPost);
+  if (!announcements && target && isBoardPublication(target)) return <Navigate to={'/members#directiva-' + target.id} replace />;
+  if (announcements && target && isBoardPublication(target)) return <Navigate to={'/members#directiva-' + target.id} replace />;
+  if (target && isAnnouncement(target) !== announcements) {
+    const next = new URLSearchParams(searchParams);
+    next.delete('cat');
+    return <Navigate to={(announcements ? '/activities?' : '/comunicados?') + next.toString()} replace />;
+  }
+  if (!announcements && !target && ANNOUNCEMENT_FILTERS.some(filter => filter.key !== 'todos' && filter.key === category)) {
+    return <Navigate to={'/comunicados?' + searchParams.toString()} replace />;
+  }
+
   return (
-    <div className="activities-feed-wrapper">
+    <div className={announcements ? "activities-feed-wrapper announcements-feed" : "activities-feed-wrapper"}>
       {/* Toast flotante */}
       {toastMessage && <div className="activity-toast">{toastMessage}</div>}
 
       <header className="activities-feed-hero">
-        <h1 className="feed-hero-title">Actividades FUSCH</h1>
-        <p className="feed-hero-subtitle">Publicaciones de la Federación, de la más reciente a la más antigua.</p>
+        <h1 className="feed-hero-title">{announcements ? 'Comunicados FUSCH' : 'Actividades FUSCH'}</h1>
+        <p className="feed-hero-subtitle">{announcements ? 'Ayudas solidarias, onomásticos y fechas especiales de la comunidad universitaria.' : 'Gestión universitaria y compromiso social de la Federación.'}</p>
 
         {/* Barra de Filtros y Búsqueda Interactiva */}
         <div className="feed-controls-container">
@@ -189,8 +202,8 @@ function Activities() {
             <span className="search-icon">🔍</span>
             <input
               type="text"
-              aria-label="Buscar actividades"
-              placeholder="Buscar actividades"
+              aria-label={announcements ? "Buscar comunicados" : "Buscar actividades"}
+              placeholder={announcements ? "Buscar comunicados" : "Buscar actividades"}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="feed-search-input"
@@ -207,7 +220,7 @@ function Activities() {
           </div>
 
           <div className="feed-category-pills" aria-label="Categorías">
-            {CATEGORY_FILTERS.map((cat) => (
+            {categoryFilters.map((cat) => (
               <button
                 key={cat.key}
                 type="button"
@@ -216,7 +229,6 @@ function Activities() {
                 onClick={() => handleCategoryChange(cat.key)}
               >
                 <span>{cat.label}</span>
-                {cat.key === 'ayuda' && <span className="pill-urgent-dot" title="Campaña activa" />}
               </button>
             ))}
           </div>
@@ -228,13 +240,14 @@ function Activities() {
         {filteredActivities.length === 0 ? (
           <div className="feed-empty-state">
             <span className="empty-icon">📭</span>
-            <h3>No se encontraron publicaciones</h3>
-            <p>Intenta con otra palabra clave o selecciona otra categoría.</p>
+            <h3>{activeCategory === 'ayuda' && !searchTerm ? 'No hay campañas solidarias vigentes' : 'No se encontraron publicaciones'}</h3>
+            <p>{activeCategory === 'ayuda' && !searchTerm ? 'Las campañas se muestran durante siete días desde su publicación.' : 'Intenta con otra palabra clave o selecciona otra categoría.'}</p>
             <button
               type="button"
               className="reset-filter-btn"
               onClick={() => {
                 setSearchTerm('');
+                handleCategoryChange('todos');
               }}
             >
               Ver todas las publicaciones
@@ -514,7 +527,7 @@ function Activities() {
                     </button>
                   </div>
                 </div>
-                <ActivityComments activityId={activity.id} open={discussion === activity.id} />
+                <ActivityComments activityId={activity.id} open={discussion === activity.id} feedPath={feedPath} />
               </article>
             );
           })

@@ -80,6 +80,10 @@ Las reacciones usan una sesión anónima por navegador y un contador compartido.
 
 ## Publicar actividades y perfiles
 
+Desde **Contenido del portal → Publicaciones → Nueva publicación**, selecciona **¿Dónde se publica?**. Gestión universitaria y Compromiso social salen en **Actividades**. Ayudas solidarias, Onomásticos y Días especiales salen en **Comunicados**. Las fotos institucionales de la junta salen en **Miembros**.
+
+Las ayudas solidarias se muestran al entrar al portal público y en Comunicados durante siete días. Se ordenan de la más reciente a la más antigua. Si eliges la fecha de hoy, el plazo empieza al guardar. Para fechas anteriores o programadas, cuenta desde la medianoche de Perú. Editar una campaña sin cambiar su fecha conserva el vencimiento.
+
 - Abre `/admin` en el dominio del portal e inicia sesión con una cuenta autorizada.
 - En **Contenido del portal → Actividades**, elige **Nueva actividad** o **Editar**. Indica la fecha de publicación y selecciona los archivos desde tu equipo. También puedes pegar enlaces HTTPS directos, uno por línea. La primera foto será la portada. Puedes subir un MP4 a Cloudinary desde el panel (hasta 40 MB) o pegar el enlace HTTPS de un video.
 - En **Miembros**, añade o edita el nombre, cargo y foto desde el mismo panel.

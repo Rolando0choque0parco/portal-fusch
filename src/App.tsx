@@ -30,7 +30,8 @@ function App() {
           <Route path="/documents" element={<Documents />} />
           <Route path="/suggestions" element={<Suggestions />} />
           <Route path="/admin" element={<Admin />} />
-          <Route path="/activities" element={<Activities />} />
+          <Route path="/activities" element={<Activities key="activities" />} />
+          <Route path="/comunicados" element={<Activities key="comunicados" announcements />} />
         </Routes>
         </Suspense>
       </main>

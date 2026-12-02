@@ -1,5 +1,5 @@
 import { defaultActivities } from '../../data/activities';
-import { sortActivities, usePortalContent } from '../../services/portalContent';
+import { isAnnouncement, isBoardPublication, sortActivities, usePortalContent } from '../../services/portalContent';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import Stats from '../Stats/Stats';
@@ -8,7 +8,7 @@ import './Home.css';
 
 function Home() {
   const { items } = usePortalContent('activities', defaultActivities);
-  const recentActivities = sortActivities(items).slice(0, 3);
+  const recentActivities = sortActivities(items.filter(item => !isAnnouncement(item) && !isBoardPublication(item))).slice(0, 3);
   // Encuesta estudiantil interactiva con persistencia local
   const [selectedPoll, setSelectedPoll] = useState<string | null>(() => {
     return localStorage.getItem('fusch_poll_selected') || null;
@@ -66,9 +66,9 @@ function Home() {
       <section className="editorial-access editorial-notices" aria-label="Campañas y bienestar">
         <h2>Campañas y bienestar</h2>
         <div className="editorial-access-grid">
-          <Link to="/activities?cat=ayuda"><strong>Ayudas solidarias</strong><span>Conoce las campañas de apoyo.</span></Link>
-          <Link to="/activities?cat=onomastico"><strong>Onomásticos</strong><span>Consulta los saludos de la comunidad.</span></Link>
-          <Link to="/activities?cat=gestion"><strong>Comedor universitario</strong><span>Revisa las actividades de fiscalización.</span></Link>
+          <Link to="/comunicados?cat=ayuda"><strong>Ayudas solidarias</strong><span>Conoce las campañas de apoyo.</span></Link>
+          <Link to="/comunicados?cat=onomastico"><strong>Onomásticos</strong><span>Consulta los saludos de la comunidad.</span></Link>
+          <Link to="/comunicados?cat=especial"><strong>Días especiales</strong><span>Fechas y conmemoraciones de la UNSCH.</span></Link>
           <Link to="/suggestions"><strong>Defensoría gremial</strong><span>Comunícate con la Federación.</span></Link>
         </div>
       </section>
