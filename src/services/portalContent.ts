@@ -3,7 +3,7 @@ import { collection, doc, onSnapshot, setDoc } from 'firebase/firestore'
 import type { ActivityItem } from '../data/activities'
 import { db } from '../firebase/firebaseConfig'
 
-type Section = 'activities' | 'members'
+type Section = 'activities' | 'members' | 'careers'
 type Entry = { id: number }
 
 export const activityCategories = {

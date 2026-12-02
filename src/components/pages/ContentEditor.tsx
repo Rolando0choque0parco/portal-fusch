@@ -1,9 +1,10 @@
+import { Link } from 'react-router-dom'
+import CareerEditor from './CareerEditor'
+import { CommentModeration } from './ActivityDiscussion'
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
-import { doc, onSnapshot } from 'firebase/firestore'
-import { db } from '../../firebase/firebaseConfig'
 import { defaultActivities, type ActivityItem } from '../../data/activities'
 import { defaultMembers, type MemberItem } from '../../data/members'
-import { maxPhotoBytes, photoTypes, uploadCloudinaryPhoto } from '../../services/cloudinaryPhotos'
+import { maxPhotoBytes, photoTypes, uploadCloudinaryMedia } from '../../services/cloudinaryPhotos'
 import {
   activityCategories, contentId, hidePortalContent, mediaUrl, publicationDay,
   savePortalContent, sortActivities, usePortalContent,
@@ -26,6 +27,7 @@ function ContentForm({
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
   const [uploadProgress, setUploadProgress] = useState('')
+  const [videoUrl, setVideoUrl] = useState(activity?.videoUrl ?? '')
   const activeUpload = useRef<AbortController | null>(null)
   const photoLimit = isActivity ? Math.max(40, activity?.images.length ?? 0) : 1
 
@@ -51,7 +53,7 @@ function ContentForm({
       for (const [index, file] of files.entries()) {
         setUploadProgress('Subiendo foto ' + (index + 1) + ' de ' + files.length + '…')
         const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(90000)])
-        const url = await uploadCloudinaryPhoto(file, signal)
+        const url = await uploadCloudinaryMedia(file, signal)
         if (controller.signal.aborted) return
         setPhotos(previous => [...previous, url])
       }
@@ -60,6 +62,31 @@ function ContentForm({
         setError(reason instanceof Error && reason.name !== 'TimeoutError'
           ? reason.message
           : 'La carga tardó demasiado. Vuelve a seleccionar las fotos pendientes.')
+      }
+    } finally {
+      activeUpload.current = null
+      setUploadProgress('')
+    }
+  }
+
+  async function addVideo(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.currentTarget.files?.[0]
+    event.currentTarget.value = ''
+    if (!file || activeUpload.current || pending) return
+    if (file.type !== 'video/mp4' || !file.size || file.size > 40 * 1024 * 1024) {
+      setError('Elige un video MP4 de hasta 40 MB.')
+      return
+    }
+    const controller = new AbortController()
+    activeUpload.current = controller
+    setError('')
+    setUploadProgress('Subiendo video a Cloudinary…')
+    try {
+      const url = await uploadCloudinaryMedia(file, AbortSignal.any([controller.signal, AbortSignal.timeout(240000)]), 'video')
+      if (!controller.signal.aborted) setVideoUrl(url)
+    } catch (reason) {
+      if (!controller.signal.aborted) {
+        setError(reason instanceof Error && reason.name !== 'TimeoutError' ? reason.message : 'La carga del video tardó demasiado.')
       }
     } finally {
       activeUpload.current = null
@@ -150,7 +177,10 @@ function ContentForm({
           <textarea name="photoUrls" rows={isActivity ? 3 : 1} />
         </label>
         <p className="content-help">Hasta 8 MB por archivo. {isActivity ? 'La primera foto será la portada.' : 'Para cambiar la foto, quita primero la actual.'}</p>
-        {isActivity ? <label>Enlace HTTPS del video (opcional)<input name="videoUrl" type="url" defaultValue={activity?.videoUrl} /></label> :
+        {isActivity ? <>
+          <label>Subir video MP4 desde tu equipo (opcional, hasta 40 MB)<input type="file" accept="video/mp4" onChange={addVideo} /></label>
+          <label>Enlace HTTPS del video (opcional)<input name="videoUrl" type="url" value={videoUrl} onChange={event => setVideoUrl(event.target.value)} /></label>
+        </> :
           <label>Distintivo (opcional)<input name="tag" maxLength={80} defaultValue={member?.tag} /></label>}
       </fieldset>
       {uploadProgress && <p role="status">{uploadProgress}</p>}
@@ -218,29 +248,27 @@ function ContentSection({ section }: { section: 'activities' | 'members' }) {
   )
 }
 
-export default function ContentEditor({ uid }: { uid: string }) {
-  const [allowed, setAllowed] = useState<boolean | null>(null)
-  const [section, setSection] = useState<'activities' | 'members'>('activities')
-
-  useEffect(() => onSnapshot(doc(db, 'portalAdmins', uid), snapshot => {
-    setAllowed(snapshot.exists())
-  }, () => setAllowed(false)), [uid])
+export default function ContentEditor() {
+  const [section, setSection] = useState<'activities' | 'members' | 'careers' | 'comments'>('activities')
+  const { items: activities } = usePortalContent('activities', defaultActivities)
+  const tabs = [
+    { id: 'activities', label: 'Actividades' },
+    { id: 'members', label: 'Miembros' },
+    { id: 'careers', label: 'Facultades y carreras' },
+    { id: 'comments', label: 'Comentarios' },
+  ] as const
 
   return (
     <section className="content-editor" aria-labelledby="content-heading">
       <h2 id="content-heading">Contenido del portal</h2>
-      {allowed === null && <p role="status">Verificando acceso…</p>}
-      {allowed === false && <p>Esta cuenta aún no tiene permiso para publicar actividades y miembros.</p>}
-      {allowed && (
-        <>
-          <div className="content-actions" aria-label="Tipo de contenido">
-            <button type="button" aria-pressed={section === 'activities'} onClick={() => setSection('activities')}>Actividades</button>
-            <button type="button" aria-pressed={section === 'members'} onClick={() => setSection('members')}>Miembros</button>
-          </div>
-          <ContentSection key={section} section={section} />
-        </>
-      )}
+      <div className="content-actions" aria-label="Secciones de gestión">
+        {tabs.map(tab => (
+          <button key={tab.id} type="button" aria-pressed={section === tab.id} onClick={() => setSection(tab.id)}>{tab.label}</button>
+        ))}
+        <Link to="/documents">Documentos</Link>
+      </div>
+      {section === 'careers' ? <CareerEditor /> : section === 'comments' ? <CommentModeration activities={activities} /> :
+        <ContentSection key={section} section={section} />}
     </section>
   )
 }
-

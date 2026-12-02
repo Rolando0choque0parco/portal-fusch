@@ -53,8 +53,9 @@ export async function POST(request) {
     }
     if (!permission.ok) return reply({ error: 'No se pudo verificar el permiso de publicación.' }, 502)
 
+    const video = new URL(request.url).searchParams.get('media') === 'video'
     const params = {
-      allowed_formats: 'jpg,jpeg,png,webp,avif',
+      allowed_formats: video ? 'mp4' : 'jpg,jpeg,png,webp,avif',
       overwrite: 'false',
       public_id: 'portal-fusch/' + randomUUID(),
       timestamp: String(Math.floor(Date.now() / 1000)),

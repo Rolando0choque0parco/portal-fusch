@@ -1,11 +1,11 @@
+import { usePortalAdmin } from '../../services/portalAdmin';
 import ContentEditor from './ContentEditor';
 import React, { useState, useEffect } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import {
   signInWithEmailAndPassword,
   sendPasswordResetEmail,
-  signOut,
-  onAuthStateChanged
+  signOut
 } from 'firebase/auth';
 import { auth } from '../../firebase/firebaseConfig';
 import {
@@ -25,11 +25,9 @@ function Admin() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [adminUid, setAdminUid] = useState<string | null>(null);
-  const [currentAdminEmail, setCurrentAdminEmail] = useState<string>('');
-
-  const navigate = useNavigate();
+  const admin = usePortalAdmin();
+  const isAuthenticated = !!admin;
+  const [dashboard, setDashboard] = useState<'content' | 'mailbox'>('content');
 
   // 🔐 Estados para el Modal de Recuperación
   const [showRecoveryModal, setShowRecoveryModal] = useState(false);
@@ -44,30 +42,6 @@ function Admin() {
   const [processingId, setProcessingId] = useState<string | null>(null);
   const [actionNotice, setActionNotice] = useState('');
 
-  // Escuchar estado real de autenticación de Firebase
-  useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
-      setAdminUid(user?.uid ?? null);
-      if (user) {
-        setIsAuthenticated(true);
-        setCurrentAdminEmail(user.email || 'admin@fusch.edu.pe');
-        localStorage.setItem('fusch_admin_session', 'true');
-      } else {
-        setIsAuthenticated(false);
-        setCurrentAdminEmail('');
-        localStorage.removeItem('fusch_admin_session');
-      }
-    });
-    return () => unsubscribe();
-  }, []);
-
-  // Cargar sugerencias al estar autenticado
-  useEffect(() => {
-    if (isAuthenticated) {
-      loadSuggestions();
-    }
-  }, [isAuthenticated]);
-
   const loadSuggestions = async () => {
     setLoadingSuggestions(true);
     try {
@@ -80,6 +54,13 @@ function Admin() {
     }
   };
 
+  // Cargar sugerencias al estar autenticado
+  useEffect(() => {
+    if (isAuthenticated && dashboard === 'mailbox') {
+      loadSuggestions();
+    }
+  }, [isAuthenticated, dashboard]);
+
   // 🔐 LOGIN REAL CON FIREBASE (Credenciales intactas)
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -87,10 +68,7 @@ function Admin() {
     setLoading(true);
 
     try {
-      const userCred = await signInWithEmailAndPassword(auth, email, password);
-      localStorage.setItem('fusch_admin_session', 'true');
-      setIsAuthenticated(true);
-      setCurrentAdminEmail(userCred.user.email || email);
+      await signInWithEmailAndPassword(auth, email, password);
     } catch (err: any) {
       if (err.code === 'auth/user-not-found') {
         setError('❌ Usuario no encontrado.');
@@ -113,8 +91,6 @@ function Admin() {
     } catch (err) {
       console.error('Error al cerrar sesión:', err);
     } finally {
-      localStorage.removeItem('fusch_admin_session');
-      setIsAuthenticated(false);
       setEmail('');
       setPassword('');
     }
@@ -237,21 +213,13 @@ function Admin() {
         {/* ENCABEZADO DEL DASHBOARD */}
         <header className="dashboard-header">
           <div className="dashboard-title-area">
-            <span className="dashboard-logo-badge">🔐 FUSCH ADMIN</span>
             <h2>Panel de Administración</h2>
             <p className="admin-email-display">
-              Sesión activa: <strong>{currentAdminEmail || 'Administrador'}</strong>
+              Sesión activa: <strong>{admin?.email || 'Administrador'}</strong>
             </p>
           </div>
 
           <div className="dashboard-header-actions">
-            <button
-              className="dashboard-nav-btn docs-btn"
-              onClick={() => navigate('/documents')}
-              title="Ir a gestionar y subir documentos oficiales"
-            >
-              📄 Gestión de Documentos
-            </button>
             <button
               className="dashboard-nav-btn logout-btn"
               onClick={handleLogout}
@@ -262,7 +230,11 @@ function Admin() {
           </div>
         </header>
 
-        {adminUid && <ContentEditor key={adminUid} uid={adminUid} />}
+        <div className="dashboard-section-links" aria-label="Secciones de administración">
+          <button type="button" aria-pressed={dashboard === 'content'} onClick={() => setDashboard('content')}>Contenido del portal</button>
+          <button type="button" aria-pressed={dashboard === 'mailbox'} onClick={() => setDashboard('mailbox')}>Buzón estudiantil</button>
+        </div>
+        {dashboard === 'content' ? <ContentEditor /> : (<>
 
         {/* NOTIFICACIÓN DE ACCIÓN */}
         {actionNotice && <div className="admin-action-notice">{actionNotice}</div>}
@@ -293,7 +265,7 @@ function Admin() {
         </section>
 
         {/* SECCIÓN DEL BUZÓN DE SUGERENCIAS */}
-        <main className="dashboard-main">
+        <section className="dashboard-main">
           <div className="mailbox-toolbar">
             <div className="mailbox-title">
               <h3>📬 Buzón de Sugerencias y Mensajes Recibidos</h3>
@@ -469,7 +441,8 @@ function Admin() {
               ))}
             </div>
           )}
-        </main>
+        </section>
+        </>)}
       </div>
     );
   }
@@ -528,6 +501,7 @@ function Admin() {
             </button>
           </div>
 
+          {!error && admin === null && auth.currentUser && !auth.currentUser.isAnonymous && <p role="status">Esta cuenta no tiene permiso para administrar el portal.</p>}
           {error && <div className="error-message">{error}</div>}
 
           <button type="submit" className="submit-btn" disabled={loading}>

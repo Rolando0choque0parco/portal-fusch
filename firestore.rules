@@ -1,0 +1,125 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function admin() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/portalAdmins/$(request.auth.uid));
+    }
+
+    function validEntry(id) {
+      return id.matches('[0-9]{1,14}')
+        && request.resource.data.keys().hasOnly(['item', 'hidden'])
+        && ((request.resource.data.hidden == true && !('item' in request.resource.data))
+          || (request.resource.data.hidden == false && request.resource.data.item is map));
+    }
+
+    function reactionTarget(target) {
+      return target == 'portal' || target.matches('activity-[0-9]{1,14}');
+    }
+
+    function validReaction() {
+      return request.resource.data.keys().hasOnly(['count'])
+        && request.resource.data.count is int
+        && request.resource.data.count >= 0;
+    }
+
+    match /portalAdmins/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+    }
+
+    match /activities/{id} {
+      allow read: if true;
+      allow create, update: if admin() && validEntry(id);
+    }
+
+    match /members/{id} {
+      allow read: if true;
+      allow create, update: if admin() && validEntry(id);
+    }
+
+    match /careers/{id} {
+      allow read: if true;
+      allow create, update: if admin() && validEntry(id);
+    }
+
+    match /documents/{id} {
+      allow read: if true;
+      allow create, delete: if admin();
+      allow update: if admin() || (
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['downloads'])
+        && request.resource.data.downloads is int
+        && request.resource.data.downloads == resource.data.get('downloads', 0) + 1
+      );
+    }
+
+    match /sugerencias/{id} {
+      allow create: if request.resource.data.keys().hasOnly([
+        'nombre', 'correo', 'categoria', 'mensaje', 'fecha', 'timestamp', 'archivo'
+      ]) && request.resource.data.mensaje is string;
+      allow read, delete: if admin();
+
+      match /chunks/{chunkId} {
+        allow create: if exists(/databases/$(database)/documents/sugerencias/$(id))
+          && request.resource.data.keys().hasOnly(['index', 'data'])
+          && request.resource.data.index is int
+          && request.resource.data.data is string;
+        allow read, delete: if admin();
+      }
+    }
+
+    match /portal_stats/likes {
+      allow get: if true;
+      allow create: if request.resource.data.keys().hasOnly(['count'])
+        && request.resource.data.count == 1;
+      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['count'])
+        && request.resource.data.count is int
+        && request.resource.data.count == resource.data.get('count', 0) + 1;
+    }
+
+    match /reactions/{target} {
+      function ownVote() {
+        return /databases/$(database)/documents/reactions/$(target)/votes/$(request.auth.uid);
+      }
+      allow get: if reactionTarget(target);
+      allow create: if request.auth != null && reactionTarget(target) && validReaction()
+        && request.resource.data.count == 1 && !exists(ownVote()) && existsAfter(ownVote());
+      allow update: if request.auth != null && reactionTarget(target) && validReaction()
+        && ((request.resource.data.count == resource.data.count + 1
+            && !exists(ownVote()) && existsAfter(ownVote()))
+          || (request.resource.data.count == resource.data.count - 1
+            && exists(ownVote()) && !existsAfter(ownVote())));
+
+      match /votes/{uid} {
+        function own() {
+          return request.auth != null && request.auth.uid == uid && reactionTarget(target);
+        }
+        function summary() {
+          return /databases/$(database)/documents/reactions/$(target);
+        }
+        allow get: if own();
+        allow create: if own()
+          && request.resource.data.keys().hasOnly(['active']) && request.resource.data.active == true
+          && getAfter(summary()).data.count == (exists(summary()) ? get(summary()).data.count : 0) + 1;
+        allow delete: if own() && getAfter(summary()).data.count == get(summary()).data.count - 1;
+      }
+    }
+
+    match /activityComments/{id} {
+      allow read: if resource.data.approved == true || admin();
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['activityId', 'name', 'message', 'approved', 'createdAt'])
+        && request.resource.data.activityId is string
+        && request.resource.data.activityId.matches('[0-9]{1,14}')
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 60
+        && request.resource.data.message is string
+        && request.resource.data.message.size() > 0 && request.resource.data.message.size() <= 600
+        && request.resource.data.approved == false
+        && request.resource.data.createdAt == request.time;
+      allow update: if admin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['approved'])
+        && request.resource.data.approved is bool;
+      allow delete: if admin();
+    }
+  }
+}

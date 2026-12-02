@@ -1,16 +1,18 @@
+import { lazy, Suspense } from 'react'
 import { Routes, Route } from 'react-router-dom'
 import Navbar from './components/layout/Navbar'
 import Footer from './components/layout/Footer'
 import Home from './components/pages/Home'
-import Members from './components/pages/Members'
-import Careers from './components/pages/Careers'
-import Documents from './components/pages/Documents'
-import Suggestions from './components/pages/Suggestions'
-import Admin from './components/pages/Admin'
-import Activities from './components/pages/Activities'
 import ApoyoModal from './components/common/ApoyoModal'
 import LikeButton from './components/common/LikeButton'
 import './App.css'
+
+const Members = lazy(() => import('./components/pages/Members'))
+const Careers = lazy(() => import('./components/pages/Careers'))
+const Documents = lazy(() => import('./components/pages/Documents'))
+const Suggestions = lazy(() => import('./components/pages/Suggestions'))
+const Admin = lazy(() => import('./components/pages/Admin'))
+const Activities = lazy(() => import('./components/pages/Activities'))
 
 function App() {
   return (
@@ -20,6 +22,7 @@ function App() {
 
       <Navbar />
       <main className="main-content">
+        <Suspense fallback={<p role="status">Cargando página…</p>}>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/members" element={<Members />} />
@@ -29,6 +32,7 @@ function App() {
           <Route path="/admin" element={<Admin />} />
           <Route path="/activities" element={<Activities />} />
         </Routes>
+        </Suspense>
       </main>
       <Footer />
 

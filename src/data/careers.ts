@@ -497,3 +497,12 @@ export const facultyExtendedDetails: Record<number, FacultyExtendedData> = {
     ]
   }
 };
+export const defaultCareers = faculties.map(faculty => ({
+  ...facultyExtendedDetails[faculty.id],
+  ...faculty,
+}))
+
+export type CareerEntry = Omit<FacultyExtendedData, 'authority'> & {
+  authority?: AuthorityInfo;
+  schools: string[];
+}

@@ -1,3 +1,4 @@
+import { ActivityComments, ActivityReaction } from './ActivityDiscussion';
 import { defaultActivities, type ActivityItem } from '../../data/activities';
 import { sortActivities, usePortalContent } from '../../services/portalContent';
 import { useState, useEffect, useMemo, useRef } from 'react';
@@ -85,55 +86,7 @@ function Activities() {
     return () => clearInterval(interval);
   }, [playingState, activities]);
 
-  // Reacciones "Me gusta" por actividad guardadas de forma persistente y robusta
-  const [likes, setLikes] = useState<Record<number, number>>(() => {
-    const stored = localStorage.getItem('fusch_activities_likes');
-    if (stored) {
-      try {
-        return JSON.parse(stored);
-      } catch {
-        // Fallback
-      }
-    }
-    const initial: Record<number, number> = {};
-    activities.forEach((act, i) => {
-      initial[act.id] = 30 + (i * 9) % 45;
-    });
-    return initial;
-  });
-
-  const [userLiked, setUserLiked] = useState<Record<number, boolean>>(() => {
-    const stored = localStorage.getItem('fusch_user_liked_posts');
-    if (stored) {
-      try {
-        return JSON.parse(stored);
-      } catch {
-        // Fallback
-      }
-    }
-    return {};
-  });
-
-  // Función de Like interactiva y persistente
-  const handleLike = (actId: number) => {
-    const wasLiked = !!userLiked[actId];
-    const willBeLiked = !wasLiked;
-    const countChange = willBeLiked ? 1 : -1;
-
-    setUserLiked((prevUserLiked) => {
-      const nextUserLiked = { ...prevUserLiked, [actId]: willBeLiked };
-      localStorage.setItem('fusch_user_liked_posts', JSON.stringify(nextUserLiked));
-      return nextUserLiked;
-    });
-
-    setLikes((prevLikes) => {
-      const currentCount = prevLikes[actId] ?? 0;
-      const nextCount = Math.max(0, currentCount + countChange);
-      const nextLikes = { ...prevLikes, [actId]: nextCount };
-      localStorage.setItem('fusch_activities_likes', JSON.stringify(nextLikes));
-      return nextLikes;
-    });
-  };
+  const [discussion, setDiscussion] = useState<number | null>(() => searchParams.has('comment') ? Number(targetPost) : null);
 
   const togglePlay = (actId: number) => {
     setPlayingState((prev) => ({
@@ -156,8 +109,8 @@ function Activities() {
   };
 
   const handleShareWhatsApp = (act: ActivityItem) => {
-    const text = `📢 *${act.title}*\n${act.description}\n\nConoce más en el Portal Oficial de la FUSCH: https://portal-fusch.edu.pe/activities`;
-    window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`, '_blank');
+    const text = `📢 *${act.title}*\n${act.description}\n\nConoce más en el Portal Oficial de la FUSCH: ${window.location.origin}/activities?post=${act.id}`;
+    window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
   };
 
   const handleCopyLink = (act: ActivityItem) => {
@@ -165,7 +118,7 @@ function Activities() {
     navigator.clipboard.writeText(url).then(() => {
       showToast('¡Enlace copiado al portapapeles! 📋');
     }).catch(() => {
-      showToast('Enlace listo para compartir');
+      showToast(url);
     });
   };
 
@@ -292,8 +245,6 @@ function Activities() {
             const currentIndex = currentIndices[activity.id] ?? 0;
             const currentImgFile = activity.images[currentIndex] || activity.images[0];
             const fullImgPath = `${activity.folder}${currentImgFile}`;
-            const isLiked = !!userLiked[activity.id];
-            const likeCount = likes[activity.id] || 0;
             const isGrid = viewModes[activity.id] === 'grid';
             const isAutoPlaying = !!playingState[activity.id];
 
@@ -531,20 +482,15 @@ function Activities() {
                   </div>
                 )}
 
+                {activity.videoUrl?.match(/^https:\/\/res\.cloudinary\.com\/[^/]+\/video\/upload\/.+\.mp4(?:[?#]|$)/i) && (
+                  <video className="activity-video" controls preload="none" src={activity.videoUrl} poster={fullImgPath} />
+                )}
                 {/* Barra de interacción social inferior */}
                 <div className="post-actions-bar">
                   <div className="left-interactions">
-                    <button
-                      type="button"
-                      className={`social-action-btn like-btn ${isLiked ? 'liked' : ''}`}
-                      onClick={() => handleLike(activity.id)}
-                      aria-pressed={isLiked}
-                      title={isLiked ? 'Ya no me gusta' : 'Me gusta'}
-                    >
-                      <span className="action-icon">{isLiked ? '❤️' : '🤍'}</span>
-                      <span className="action-text">{isLiked ? 'Te gusta' : 'Me gusta'}</span>
-                      <span className="action-counter">{likeCount}</span>
-                    </button>
+                    <ActivityReaction activityId={activity.id} />
+                    <button type="button" className="social-action-btn" aria-expanded={discussion === activity.id}
+                      onClick={() => setDiscussion(discussion === activity.id ? null : activity.id)}>Comentarios</button>
 
                     <button
                       type="button"
@@ -568,6 +514,7 @@ function Activities() {
                     </button>
                   </div>
                 </div>
+                <ActivityComments activityId={activity.id} open={discussion === activity.id} />
               </article>
             );
           })

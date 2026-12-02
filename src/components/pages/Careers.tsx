@@ -1,14 +1,14 @@
 import { useState, useEffect } from 'react';
-import { faculties, facultyExtendedDetails, type FacultyExtendedData } from '../../data/careers';
+import { defaultCareers, type CareerEntry } from '../../data/careers';
+import { usePortalContent } from '../../services/portalContent';
 import './Careers.css';
 
 export function Careers() {
+  const { items: faculties } = usePortalContent<CareerEntry>('careers', defaultCareers);
   const [selectedFacultyId, setSelectedFacultyId] = useState<number | null>(null);
   const [activeTab, setActiveTab] = useState<'info' | 'authority' | 'schools' | 'timeline'>('info');
 
-  const selectedFaculty: FacultyExtendedData | undefined = selectedFacultyId 
-    ? facultyExtendedDetails[selectedFacultyId] 
-    : undefined;
+  const selectedFaculty = faculties.find(faculty => faculty.id === selectedFacultyId);
 
   const handleOpenModal = (id: number, defaultTab: 'info' | 'authority' | 'schools' | 'timeline' = 'info') => {
     setSelectedFacultyId(id);
@@ -58,7 +58,7 @@ export function Careers() {
       {/* Grid de Facultades */}
       <div className="faculties-grid">
         {faculties.map((faculty) => {
-          const extended = facultyExtendedDetails[faculty.id];
+          const extended = faculty;
           return (
             <div 
               key={faculty.id} 
@@ -172,7 +172,7 @@ export function Careers() {
             {/* Cabecera del modal con efecto hero */}
             <div className="faculty-modal-hero">
               <div className="faculty-modal-image">
-                <img src={selectedFaculty.image} alt={selectedFaculty.name} />
+                <img src={selectedFaculty.image || '/images/facultades/ciencias_agrarias.jpg'} alt={selectedFaculty.name} />
                 <div className="faculty-modal-image-overlay" />
                 <div className="faculty-modal-hero-content">
                   <span className="modal-foundation-badge">
@@ -213,7 +213,7 @@ export function Careers() {
                 className={`tab-btn ${activeTab === 'schools' ? 'active' : ''}`}
                 onClick={() => setActiveTab('schools')}
               >
-                📚 Escuelas ({selectedFaculty.schoolDetails?.length || selectedFaculty.name})
+                📚 Escuelas ({selectedFaculty.schools.length})
               </button>
               {selectedFaculty.timeline && selectedFaculty.timeline.length > 0 && (
                 <button 
@@ -339,6 +339,9 @@ export function Careers() {
               {/* PESTAÑA 3: ESCUELAS PROFESIONALES */}
               {activeTab === 'schools' && (
                 <div className="tab-pane schools-pane">
+                  <ul className="schools-tags-cluster" aria-label="Escuelas profesionales">
+                    {selectedFaculty.schools.map(school => <li key={school} className="school-tag-pill">{school}</li>)}
+                  </ul>
                   <div className="schools-cards-list">
                     {selectedFaculty.schoolDetails?.map((school, index) => (
                       <div key={index} className="school-detailed-card">

@@ -1,198 +1,45 @@
-import { useState, useEffect } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, NavLink, useLocation } from 'react-router-dom'
+import { usePortalAdmin } from '../../services/portalAdmin'
 import './Navbar.css'
 
-function Navbar() {
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
-  const location = useLocation()
-  
-  const isActive = (path: string) => location.pathname === path ? 'active' : ''
+const links = [
+  { to: '/', label: 'Inicio' },
+  { to: '/activities', label: 'Actividades' },
+  { to: '/members', label: 'Miembros' },
+  { to: '/careers', label: 'Carreras' },
+  { to: '/documents', label: 'Documentos' },
+  { to: '/suggestions', label: 'Buzón' },
+]
 
-  // Cerrar menú al cambiar de ruta
+export default function Navbar() {
+  const { pathname } = useLocation()
+  const admin = usePortalAdmin()
+  const [openFor, setOpenFor] = useState<string>()
+  const open = openFor === pathname
+
   useEffect(() => {
-    setIsMobileMenuOpen(false)
-  }, [location.pathname])
-
-  // Bloquear scroll de pantalla cuando el menú móvil está abierto
-  useEffect(() => {
-    if (isMobileMenuOpen) {
-      document.body.style.overflow = 'hidden'
-    } else {
-      document.body.style.overflow = ''
+    function close(event: KeyboardEvent) {
+      if (event.key === 'Escape') setOpenFor(undefined)
     }
-    return () => {
-      document.body.style.overflow = ''
-    }
-  }, [isMobileMenuOpen])
-
-  // Cerrar menú con tecla Escape
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && isMobileMenuOpen) {
-        setIsMobileMenuOpen(false)
-      }
-    }
-    window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [isMobileMenuOpen])
-
-  const toggleMobileMenu = () => {
-    setIsMobileMenuOpen(prev => !prev)
-  }
-
-  const navLinks = [
-    { to: '/', label: 'Inicio', icon: '🏛️' },
-    { to: '/members', label: 'Miembros', icon: '👥' },
-    { to: '/careers', label: 'Carreras', icon: '🎓' },
-    { to: '/documents', label: 'Documentos', icon: '📄' },
-    { to: '/activities', label: 'Actividades', icon: '📢' },
-    { to: '/suggestions', label: 'Buzón', icon: '📩' },
-  ]
+    window.addEventListener('keydown', close)
+    return () => window.removeEventListener('keydown', close)
+  }, [])
 
   return (
-    <header className="navbar-wrapper">
-      <nav className="navbar" aria-label="Navegación principal">
-        {/* Marca / Logo FUSCH */}
-        <div className="navbar-brand">
-          <Link to="/" className="brand-link" onClick={() => setIsMobileMenuOpen(false)}>
-            <div className="brand-icon-wrapper">
-              <img 
-                src="/images/NUEVO LOGO.png" 
-                alt="Logo FUSCH" 
-                className="brand-icon" 
-              />
-            </div>
-            <div className="brand-text-block">
-              {/* Visible en computadoras (Desktop) */}
-              <div className="brand-titles-desktop">
-                <span className="brand-name-full">Federación Universitaria San Cristóbal de Huamanga</span>
-                <span className="brand-tagline">FUSCH Ayacucho</span>
-              </div>
-              {/* Visible en celulares (Móvil) */}
-              <div className="brand-titles-mobile">
-                <span className="brand-name-short">FUSCH</span>
-                <span className="brand-tagline">Ayacucho</span>
-              </div>
-            </div>
-          </Link>
-        </div>
-
-        {/* Enlaces versión escritorio (>= md) */}
-        <div className="navbar-links-desktop">
-          {navLinks.map((link) => (
-            <Link 
-              key={link.to} 
-              to={link.to} 
-              className={`nav-link ${isActive(link.to)}`}
-            >
-              <span className="nav-link-label">{link.label}</span>
-            </Link>
-          ))}
-          
-          <Link 
-            to="/admin" 
-            className={`admin-nav-button ${isActive('/admin')}`}
-            title="Panel de Administración"
-          >
-            <span className="admin-btn-icon">🔐</span>
-            <span className="admin-btn-text">Admin</span>
-          </Link>
-        </div>
-
-        {/* Acciones para mobile (< md): Botón Admin siempre visible + Botón Hamburguesa */}
-        <div className="navbar-mobile-actions">
-          <Link 
-            to="/admin" 
-            className="mobile-admin-badge" 
-            title="Panel de Administración"
-            onClick={() => setIsMobileMenuOpen(false)}
-          >
-            <span className="admin-icon-small">🔐</span>
-            <span className="admin-text-small">Admin</span>
-          </Link>
-
-          <button 
-            type="button" 
-            className={`hamburger-btn ${isMobileMenuOpen ? 'open' : ''}`}
-            onClick={toggleMobileMenu}
-            aria-label={isMobileMenuOpen ? 'Cerrar menú de navegación' : 'Abrir menú de navegación'}
-            aria-expanded={isMobileMenuOpen}
-          >
-            <span className="hamburger-line line-1" />
-            <span className="hamburger-line line-2" />
-            <span className="hamburger-line line-3" />
-          </button>
+    <header className="site-header">
+      <nav className="site-navbar" aria-label="Navegación principal">
+        <Link to="/" className="site-brand" onClick={() => setOpenFor(undefined)}>
+          <img src="/images/NUEVO LOGO.png" alt="" width="52" height="52" />
+          <span><strong>FUSCH</strong><small>Federación Universitaria · UNSCH</small></span>
+        </Link>
+        <button className="site-menu-button" type="button" aria-controls="public-nav" aria-expanded={open}
+          onClick={() => setOpenFor(open ? undefined : pathname)}>{open ? 'Cerrar' : 'Menú'}</button>
+        <div id="public-nav" className="site-nav-links" data-open={open}>
+          {links.map(link => <NavLink key={link.to} to={link.to} end={link.to === '/'} onClick={() => setOpenFor(undefined)}>{link.label}</NavLink>)}
+          {admin && <NavLink to="/admin" onClick={() => setOpenFor(undefined)}>Administración</NavLink>}
         </div>
       </nav>
-
-      {/* Backdrop oscuro con blur para mobile */}
-      <div 
-        className={`mobile-backdrop ${isMobileMenuOpen ? 'visible' : ''}`}
-        onClick={() => setIsMobileMenuOpen(false)}
-        aria-hidden="true"
-      />
-
-      {/* Drawer / Menú lateral deslizable para mobile */}
-      <div 
-        className={`mobile-drawer ${isMobileMenuOpen ? 'open' : ''}`}
-        role="dialog"
-        aria-modal="true"
-        aria-label="Menú de navegación móvil"
-      >
-        <div className="drawer-header">
-          <div className="drawer-brand">
-            <img src="/images/NUEVO LOGO.png" alt="Logo FUSCH" className="drawer-logo" />
-            <div>
-              <h4 className="drawer-title">FUSCH</h4>
-              <p className="drawer-subtitle">Federación Universitaria</p>
-            </div>
-          </div>
-          <button 
-            type="button" 
-            className="drawer-close-btn"
-            onClick={() => setIsMobileMenuOpen(false)}
-            aria-label="Cerrar menú"
-          >
-            ✕
-          </button>
-        </div>
-
-        <div className="drawer-nav-list">
-          {navLinks.map((link) => (
-            <Link
-              key={link.to}
-              to={link.to}
-              className={`drawer-link ${isActive(link.to)}`}
-              onClick={() => setIsMobileMenuOpen(false)}
-            >
-              <span className="drawer-link-icon">{link.icon}</span>
-              <span className="drawer-link-label">{link.label}</span>
-              <span className="drawer-link-arrow">→</span>
-            </Link>
-          ))}
-
-          <div className="drawer-divider" />
-
-          <Link
-            to="/admin"
-            className={`drawer-link drawer-admin-link ${isActive('/admin')}`}
-            onClick={() => setIsMobileMenuOpen(false)}
-          >
-            <span className="drawer-link-icon">🔐</span>
-            <span className="drawer-link-label">Panel Administrativo</span>
-            <span className="drawer-link-badge">Gestión</span>
-          </Link>
-        </div>
-
-        <div className="drawer-footer">
-          <p className="drawer-footer-text">
-            Universidad Nacional de San Cristóbal de Huamanga
-          </p>
-          <span className="drawer-footer-pill">Gestión 2026 - 2027</span>
-        </div>
-      </div>
     </header>
   )
 }
-
-export default Navbar

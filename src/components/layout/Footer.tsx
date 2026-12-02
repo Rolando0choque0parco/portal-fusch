@@ -42,8 +42,8 @@ function Footer() {
             <h4 className="footer-col-title">Participación</h4>
             <ul className="footer-nav-list">
               <li><Link to="/suggestions">Buzón de Sugerencias</Link></li>
-              <li><Link to="/admin">Acceso Administrativo 🔐</Link></li>
-              <li><a href="https://www.unsch.edu.pe" target="_blank" rel="noopener noreferrer">Portal UNSCH Oficial ↗</a></li>
+              <li><Link to="/admin">Acceso administrativo</Link></li>
+              <li><a href="https://www.unsch.edu.pe" target="_blank" rel="noopener noreferrer">Portal oficial de la UNSCH</a></li>
             </ul>
             <div className="footer-schedule-hint">
               <strong>Horario de Facultades:</strong>

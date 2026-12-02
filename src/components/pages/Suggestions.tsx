@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { onAuthStateChanged } from 'firebase/auth';
-import { auth } from '../../firebase/firebaseConfig';
+import { usePortalAdmin } from '../../services/portalAdmin';
 import {
   saveSuggestion,
   getSuggestions,
@@ -24,34 +23,13 @@ function Suggestions() {
   const [message, setMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isAdmin, setIsAdmin] = useState(false);
+  const isAdmin = !!usePortalAdmin();
   const [adminMessages, setAdminMessages] = useState<Sugerencia[]>([]);
   const [loadingAdminMessages, setLoadingAdminMessages] = useState(false);
   const [loadingFileId, setLoadingFileId] = useState<string | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const messageTimeoutRef = useRef<any>(null);
-
-  // Escuchar estado de sesión de administrador existente
-  useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
-      if (user) {
-        setIsAdmin(true);
-        localStorage.setItem('fusch_admin_session', 'true');
-      } else {
-        const cached = localStorage.getItem('fusch_admin_session') === 'true';
-        setIsAdmin(cached);
-      }
-    });
-    return () => unsubscribe();
-  }, []);
-
-  // Si es admin, cargar sugerencias reales desde Firestore
-  useEffect(() => {
-    if (isAdmin) {
-      loadAdminSuggestions();
-    }
-  }, [isAdmin]);
 
   const loadAdminSuggestions = async () => {
     setLoadingAdminMessages(true);
@@ -64,6 +42,10 @@ function Suggestions() {
       setLoadingAdminMessages(false);
     }
   };
+
+  useEffect(() => {
+    if (isAdmin) void loadAdminSuggestions();
+  }, [isAdmin]);
 
   // Manejador de selección de archivo con validación de 5 MB
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {

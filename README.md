@@ -69,10 +69,20 @@ match /members/{id} {
 
 El secreto de Cloudinary se configura como variable sensible en Vercel. Para probar la carga directa en local, usa `vercel dev` con las variables configuradas para Development. `npm run dev` sirve la interfaz y permite guardar con enlaces HTTPS.
 
+## Actualizar producción
+
+1. En Firebase **Authentication → Sign-in method**, habilita **Anónimo**. Conserva habilitado el proveedor correo/contraseña de los administradores.
+2. En **Firestore → Reglas**, publica el contenido completo de `firestore.rules`. También puedes publicarlo con `firebase deploy --only firestore:rules --project fusch-nuevo` desde una sesión autorizada. El archivo conserva las rutas existentes y agrega carreras, reacciones y comentarios.
+3. Envía esta versión a la rama de producción en GitHub y comprueba que el despliegue de Vercel termine. Se conservan las variables de Cloudinary y Firebase que ya configuraste.
+4. Prueba en una ventana sin sesión que una reacción se vea también desde otro navegador. Envía un comentario, apruébalo desde **Admin → Contenido del portal → Comentarios** y verifica que se pueda abrir su enlace. Prueba también guardar un cambio de contenido desde una cuenta en `portalAdmins`.
+
+Las reacciones usan una sesión anónima por navegador y un contador compartido. Los alumnos no tienen que registrarse. Los comentarios quedan pendientes hasta que un administrador los aprueba. Para exigir un voto por alumno en todos sus dispositivos haría falta una identidad vinculada a la persona.
+
 ## Publicar actividades y perfiles
 
 - Abre `/admin` en el dominio del portal e inicia sesión con una cuenta autorizada.
-- En **Contenido del portal → Actividades**, elige **Nueva actividad** o **Editar**. Indica la fecha de publicación y selecciona los archivos desde tu equipo. También puedes pegar enlaces HTTPS directos, uno por línea. La primera foto será la portada. Para un video, pega su enlace público HTTPS.
+- En **Contenido del portal → Actividades**, elige **Nueva actividad** o **Editar**. Indica la fecha de publicación y selecciona los archivos desde tu equipo. También puedes pegar enlaces HTTPS directos, uno por línea. La primera foto será la portada. Puedes subir un MP4 a Cloudinary desde el panel (hasta 40 MB) o pegar el enlace HTTPS de un video.
 - En **Miembros**, añade o edita el nombre, cargo y foto desde el mismo panel.
+- En **Facultades y carreras**, administra las facultades, su decanatura, el listado de escuelas y sus reseñas. En **Documentos**, puedes publicar, reemplazar archivos o editar sus datos.
 - **Retirar** oculta la entrada de la web. Las fotos siguen alojadas en Cloudinary.
 - Los cambios se reflejan en el portal al guardarlos. En la portada se muestran las tres actividades más recientes.

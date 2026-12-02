@@ -1,6 +1,7 @@
 import { useState, useEffect, type ChangeEvent, type FormEvent } from 'react'
-import { collection, addDoc, getDocs, deleteDoc, doc, updateDoc } from 'firebase/firestore'
-import { onAuthStateChanged, signOut } from 'firebase/auth'
+import { collection, addDoc, getDocs, deleteDoc, doc, updateDoc, increment } from 'firebase/firestore'
+import { signOut } from 'firebase/auth'
+import { usePortalAdmin } from '../../services/portalAdmin'
 import { auth, db } from '../../firebase/firebaseConfig'
 import { defaultDocuments, type DocumentItem } from '../../data/defaultDocuments'
 import './Documents.css'
@@ -97,7 +98,8 @@ function previewFile(url: string) {
 
 function Documents() {
   const [documents, setDocuments] = useState<DocumentItem[]>([])
-  const [isAdmin, setIsAdmin] = useState(false)
+  const isAdmin = !!usePortalAdmin()
+  const [editing, setEditing] = useState<DocumentItem | null>(null)
   const [showUpload, setShowUpload] = useState(false)
   const [uploadMessage, setUploadMessage] = useState('')
   const [loading, setLoading] = useState(false)
@@ -111,20 +113,6 @@ function Documents() {
     file: null as File | null,
     externalUrl: ''
   })
-
-  // Escuchar estado de autenticación
-  useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
-      if (user) {
-        setIsAdmin(true)
-        localStorage.setItem('fusch_admin_session', 'true')
-      } else {
-        const cached = localStorage.getItem('fusch_admin_session') === 'true'
-        setIsAdmin(cached)
-      }
-    })
-    return () => unsubscribe()
-  }, [])
 
   // Cargar documentos desde Firestore + Documentos oficiales predeterminados
   useEffect(() => {
@@ -153,8 +141,8 @@ function Documents() {
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0]
       // Validar tamaño máximo recomendado (800 KB para almacenamiento Base64 en Firestore)
-      if (file.size > 850 * 1024) {
-        setUploadMessage('⚠️ Archivo mayor a 800 KB. Se recomienda ingresar un enlace directo (Google Drive, etc.) o comprimir el PDF.')
+      if (file.size > 750 * 1024) {
+        setUploadMessage('⚠️ Archivo mayor a 750 KB. Se recomienda ingresar un enlace directo (Google Drive, etc.) o comprimir el PDF.')
       } else {
         setUploadMessage('')
       }
@@ -165,13 +153,9 @@ function Documents() {
   const handleLogout = async () => {
     try {
       await signOut(auth)
-      setIsAdmin(false)
-      localStorage.removeItem('fusch_admin_session')
       setShowUpload(false)
     } catch (error) {
       console.error('Error al cerrar sesión:', error)
-      setIsAdmin(false)
-      localStorage.removeItem('fusch_admin_session')
     }
   }
 
@@ -198,15 +182,17 @@ function Documents() {
     let fileSize = '1.0 KB'
 
     try {
-      if (uploadType === 'file') {
+      if (editing && !newDoc.file && !newDoc.externalUrl.trim()) {
+        ({ url: fileUrl, fileName, fileType, fileSize } = editing)
+      } else if (uploadType === 'file') {
         if (!newDoc.file) {
           setUploadMessage('❌ Selecciona un archivo para subir')
           setLoading(false)
           return
         }
 
-        if (newDoc.file.size > 1000 * 1024) {
-          setUploadMessage('❌ El archivo supera 1 MB. Para archivos grandes, usa la opción "Enlace directo (Google Drive)".')
+        if (newDoc.file.size > 750 * 1024) {
+          setUploadMessage('❌ El archivo supera 750 KB. Para archivos grandes, usa la opción "Enlace directo (Google Drive)".')
           setLoading(false)
           return
         }
@@ -230,30 +216,35 @@ function Documents() {
           return
         }
         fileUrl = newDoc.externalUrl.trim()
+        if (!/^https?:\/\//i.test(fileUrl)) throw new Error('Usa un enlace HTTP o HTTPS.')
         fileName = newDoc.title.trim().toLowerCase().replace(/\s+/g, '_') + '.pdf'
         fileType = 'application/pdf'
         fileSize = 'Enlace externo'
       }
 
-      const newDocument: Omit<DocumentItem, 'id'> = {
+      const changes = {
         title: newDoc.title.trim(),
         description: newDoc.description.trim(),
         category: newDoc.category,
         fileName,
         fileType,
         fileSize,
-        uploadDate: new Date().toLocaleDateString('es-PE', {
-          day: '2-digit',
-          month: '2-digit',
-          year: 'numeric'
-        }),
-        downloads: 0,
         url: fileUrl
       }
 
-      const docRef = await addDoc(collection(db, 'documents'), newDocument)
-
-      setDocuments((prev) => [{ id: docRef.id, ...newDocument }, ...prev])
+      if (editing) {
+        await updateDoc(doc(db, 'documents', editing.id), changes)
+        setDocuments(previous => previous.map(item => item.id === editing.id ? { ...item, ...changes } : item))
+      } else {
+        const newDocument = {
+          ...changes,
+          uploadDate: new Date().toLocaleDateString('es-PE', { day: '2-digit', month: '2-digit', year: 'numeric' }),
+          downloads: 0,
+        }
+        const docRef = await addDoc(collection(db, 'documents'), newDocument)
+        setDocuments(previous => [{ id: docRef.id, ...newDocument }, ...previous])
+      }
+      setEditing(null)
       setNewDoc({ title: '', description: '', category: 'estatutos', file: null, externalUrl: '' })
       setShowUpload(false)
       setUploadMessage('✅ ¡Documento publicado exitosamente!')
@@ -284,10 +275,18 @@ function Documents() {
     // Si está en Firestore, actualizar remotamente
     if (item.id && !item.id.startsWith('default-')) {
       const docRef = doc(db, 'documents', item.id)
-      updateDoc(docRef, { downloads: (item.downloads || 0) + 1 }).catch((err) => {
+      updateDoc(docRef, { downloads: increment(1) }).catch((err) => {
         console.warn('Error al sincronizar contador de descargas:', err)
       })
     }
+  }
+
+  function editDocument(item: DocumentItem) {
+    setEditing(item)
+    setNewDoc({ title: item.title, description: item.description, category: item.category, file: null, externalUrl: '' })
+    setUploadType('file')
+    setShowUpload(true)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
   const handleDelete = async (item: DocumentItem) => {
@@ -334,7 +333,11 @@ function Documents() {
           <div className="admin-actions">
             <button
               className="upload-btn"
-              onClick={() => setShowUpload(!showUpload)}
+              onClick={() => {
+                setEditing(null)
+                setNewDoc({ title: '', description: '', category: 'estatutos', file: null, externalUrl: '' })
+                setShowUpload(!showUpload)
+              }}
             >
               {showUpload ? '✕ Cerrar' : '📤 Subir Documento'}
             </button>
@@ -357,20 +360,21 @@ function Documents() {
       {/* Formulario de subida para Admin */}
       {showUpload && isAdmin && (
         <div className="upload-form-container">
-          <h3>📤 Publicar Nuevo Documento</h3>
+          <h3>{editing ? 'Editar documento' : 'Publicar documento'}</h3>
+          {editing && <p>Si dejas vacío el archivo o enlace, se conserva el documento actual.</p>}
 
           <div className="upload-type-selector">
             <button
               type="button"
               className={`type-btn ${uploadType === 'file' ? 'active' : ''}`}
-              onClick={() => setUploadType('file')}
+              onClick={() => { setUploadType('file'); setNewDoc(previous => ({ ...previous, externalUrl: '' })) }}
             >
               📁 Subir archivo PDF / Doc
             </button>
             <button
               type="button"
               className={`type-btn ${uploadType === 'link' ? 'active' : ''}`}
-              onClick={() => setUploadType('link')}
+              onClick={() => { setUploadType('link'); setNewDoc(previous => ({ ...previous, file: null })) }}
             >
               🔗 Enlace directo (Drive, Web)
             </button>
@@ -418,12 +422,12 @@ function Documents() {
                   type="file"
                   onChange={handleFileChange}
                   accept=".pdf,.doc,.docx,.xls,.xlsx,.txt"
-                  required
+                  required={!editing}
                 />
                 {newDoc.file && (
                   <span className="file-name">📎 {newDoc.file.name} ({(newDoc.file.size / 1024).toFixed(1)} KB)</span>
                 )}
-                <small className="form-hint">Máximo recomendado: 800 KB para almacenamiento directo.</small>
+                <small className="form-hint">Máximo: 750 KB para almacenamiento directo.</small>
               </div>
             ) : (
               <div className="form-group">
@@ -433,14 +437,14 @@ function Documents() {
                   value={newDoc.externalUrl}
                   onChange={(e) => setNewDoc({ ...newDoc, externalUrl: e.target.value })}
                   placeholder="https://drive.google.com/... o https://unsch.edu.pe/doc.pdf"
-                  required
+                  required={!editing}
                 />
                 <small className="form-hint">Enlace de Google Drive, OneDrive o enlace institucional público.</small>
               </div>
             )}
 
             <button type="submit" className="upload-submit-btn" disabled={loading}>
-              {loading ? '⏳ Guardando documento...' : '📤 Publicar Documento'}
+              {loading ? 'Guardando…' : editing ? 'Guardar cambios' : 'Publicar documento'}
             </button>
           </form>
         </div>
@@ -509,13 +513,16 @@ function Documents() {
                   👁️ Ver
                 </button>
                 {isAdmin && (
+                  <>
+                  <button type="button" className="doc-preview-btn" onClick={() => editDocument(item)}>Editar</button>
                   <button
                     className="doc-delete-btn"
                     onClick={() => handleDelete(item)}
                     title="Eliminar documento"
                   >
-                    🗑️
+                    Eliminar
                   </button>
+                  </>
                 )}
               </div>
             </div>
