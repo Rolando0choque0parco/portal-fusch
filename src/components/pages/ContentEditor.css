@@ -1,0 +1,76 @@
+.content-editor {
+  background: #fff;
+  color: #17212b;
+  border: 1px solid #e2e4e8;
+  border-top: 3px solid #981934;
+  border-radius: 10px;
+  padding: clamp(1rem, 3vw, 2rem);
+  margin-block: 1.5rem;
+  display: grid;
+  gap: 1rem;
+  justify-items: start;
+}
+.content-editor button {
+  padding: .55rem .9rem;
+  border: 1px solid #d6d9df;
+  color: inherit;
+  border-radius: 6px;
+  font-weight: 600;
+}
+.content-editor button[aria-pressed="true"] { background: #f5e8ec; border-color: #981934; }
+.content-editor button.content-primary { background: #981934; color: #fff; border-color: #981934; }
+.content-editor button:disabled { opacity: .55; cursor: wait; }
+.content-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.content-form, .content-list { width: 100%; }
+.content-form fieldset { border: 0; min-width: 0; display: grid; gap: .8rem; margin-bottom: 1rem; }
+.content-form legend { font-weight: 700; margin-bottom: .75rem; }
+.content-form label { display: grid; gap: .3rem; font-weight: 600; }
+.content-form input, .content-form textarea, .content-form select {
+  font: inherit;
+  font-weight: 400;
+  color: inherit;
+  width: 100%;
+  padding: .5rem .7rem;
+  border: 1px solid #aab2bf;
+  border-radius: 5px;
+  background: #fff;
+}
+.content-help, .content-list small { color: #4b5563; }
+.content-list { list-style: none; }
+.content-list li {
+  display: grid;
+  grid-template-columns: 3.2rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .75rem;
+  border-top: 1px solid #e2e4e8;
+  padding-block: .65rem;
+  overflow-wrap: anywhere;
+}
+.content-list small { display: block; }
+.content-list img { width: 3.2rem; height: 3.2rem; border-radius: 5px; object-fit: cover; }
+@media (max-width: 580px) {
+  .content-list li { grid-template-columns: 3.2rem minmax(0, 1fr); }
+  .content-list .content-actions { grid-column: 2; }
+}
+
+
+.content-photo-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+  gap: .65rem;
+  list-style: none;
+}
+.content-photo-list li {
+  display: grid;
+  gap: .35rem;
+  align-content: start;
+  padding: .45rem;
+  border: 1px solid #e2e4e8;
+  border-radius: 6px;
+}
+.content-photo-list img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 4px;
+}

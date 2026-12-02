@@ -1,3 +1,5 @@
+import { defaultActivities } from '../../data/activities';
+import { sortActivities, usePortalContent } from '../../services/portalContent';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import Stats from '../Stats/Stats';
@@ -11,6 +13,8 @@ interface PollOption {
 }
 
 function Home() {
+  const { items } = usePortalContent('activities', defaultActivities);
+  const recentActivities = sortActivities(items).slice(0, 3);
   // Encuesta estudiantil interactiva con persistencia local
   const [selectedPoll, setSelectedPoll] = useState<string | null>(() => {
     return localStorage.getItem('fusch_poll_selected') || null;
@@ -208,57 +212,26 @@ function Home() {
         </div>
       </section>
 
-      {/* DESTACADOS VISUALES DE ACTIVIDADES */}
-      <section className="home-showcase-section" aria-label="Evidencias en fotos">
-        <div className="showcase-header">
-          <div>
-            <span className="section-pill">Evidencias en Alta Definición</span>
-            <h2 className="section-main-heading">Fotografías y Obras de Gestión</h2>
+      {recentActivities.length > 0 && (
+        <section className="home-showcase-section" aria-labelledby="recent-activities-heading">
+          <div className="showcase-header">
+            <h2 id="recent-activities-heading" className="section-main-heading">Últimas actividades</h2>
+            <Link to="/activities" className="showcase-all-link">Ver todas →</Link>
           </div>
-          <Link to="/activities" className="showcase-all-link">
-            <span>Ver visor gigante (90% de pantalla)</span>
-            <span>→</span>
-          </Link>
-        </div>
-
-        <div className="showcase-cards-grid">
-          <div className="showcase-card">
-            <div
-              className="showcase-img"
-              style={{ backgroundImage: `url('/images/fiesta_juventud/825278784_1055597570645909_9030828714501720814_n.jpg')` }}
-            />
-            <div className="showcase-card-overlay">
-              <span className="showcase-tag">🎉 Confraternidad</span>
-              <h4>Fiesta de la Juventud FUSCH</h4>
-              <Link to="/activities?cat=especial" className="showcase-card-link">Ver álbum completo (22 fotos) →</Link>
-            </div>
+          <div className="showcase-cards-grid">
+            {recentActivities.map(activity => (
+              <article className="showcase-card" key={activity.id}>
+                <img className="showcase-img showcase-cover" src={activity.folder + activity.images[0]} alt="" loading="lazy" />
+                <div className="showcase-card-overlay">
+                  <span className="showcase-tag">{activity.date}</span>
+                  <h3>{activity.title}</h3>
+                  <Link to={'/activities?post=' + activity.id} className="showcase-card-link">Ver publicación →</Link>
+                </div>
+              </article>
+            ))}
           </div>
-
-          <div className="showcase-card">
-            <div
-              className="showcase-img"
-              style={{ backgroundImage: `url('/images/simulacro_unsch/799404705_954775091006085_6853324726728218399_n.jpg')` }}
-            />
-            <div className="showcase-card-overlay">
-              <span className="showcase-tag">🏛️ Seguridad y Prevención</span>
-              <h4>Simulacro Nacional en la UNSCH</h4>
-              <Link to="/activities?cat=gestion" className="showcase-card-link">Ver álbum completo (15 fotos) →</Link>
-            </div>
-          </div>
-
-          <div className="showcase-card">
-            <div
-              className="showcase-img"
-              style={{ backgroundImage: `url('/images/ayudas_solidarias/1.jpg')` }}
-            />
-            <div className="showcase-card-overlay">
-              <span className="showcase-tag">🤝 Campaña Activa</span>
-              <h4>Ayudas Solidarias Estudiantiles</h4>
-              <Link to="/activities?cat=ayuda" className="showcase-card-link">Ver publicación y colaborar →</Link>
-            </div>
-          </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* ENCUESTA DE OPINIÓN ESTUDIANTIL INTERACTIVA */}
       <section className="home-poll-section" aria-label="Encuesta estudiantil">

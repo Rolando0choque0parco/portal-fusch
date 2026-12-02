@@ -1,3 +1,4 @@
+import ContentEditor from './ContentEditor';
 import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import {
@@ -24,9 +25,8 @@ function Admin() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
-    return localStorage.getItem('fusch_admin_session') === 'true';
-  });
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [adminUid, setAdminUid] = useState<string | null>(null);
   const [currentAdminEmail, setCurrentAdminEmail] = useState<string>('');
 
   const navigate = useNavigate();
@@ -47,16 +47,15 @@ function Admin() {
   // Escuchar estado real de autenticación de Firebase
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (user) => {
+      setAdminUid(user?.uid ?? null);
       if (user) {
         setIsAuthenticated(true);
         setCurrentAdminEmail(user.email || 'admin@fusch.edu.pe');
         localStorage.setItem('fusch_admin_session', 'true');
       } else {
-        const cached = localStorage.getItem('fusch_admin_session') === 'true';
-        setIsAuthenticated(cached);
-        if (!cached) {
-          setCurrentAdminEmail('');
-        }
+        setIsAuthenticated(false);
+        setCurrentAdminEmail('');
+        localStorage.removeItem('fusch_admin_session');
       }
     });
     return () => unsubscribe();
@@ -262,6 +261,8 @@ function Admin() {
             </button>
           </div>
         </header>
+
+        {adminUid && <ContentEditor key={adminUid} uid={adminUid} />}
 
         {/* NOTIFICACIÓN DE ACCIÓN */}
         {actionNotice && <div className="admin-action-notice">{actionNotice}</div>}

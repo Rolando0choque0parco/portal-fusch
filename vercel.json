@@ -1,0 +1,5 @@
+{
+  "rewrites": [
+    { "source": "/(activities|members|careers|documents|suggestions|admin)", "destination": "/index.html" }
+  ]
+}

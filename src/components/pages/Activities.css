@@ -1122,3 +1122,11 @@
     height: 48px;
   }
 }
+.activities-feed-hero {
+  background: #fff;
+  border-color: #e3e4e7;
+  border-top: 3px solid #981934;
+  box-shadow: none;
+}
+.social-post-card { scroll-margin-top: 6rem; }
+.post-video-link { color: #981934; text-decoration: underline; margin-inline-start: .65rem; }
